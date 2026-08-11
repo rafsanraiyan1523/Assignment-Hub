@@ -2,7 +2,7 @@
 
 A school/college Assignment & Submission Management System, built in phases as an Assistant Software Engineer recruitment project.
 
-**This repository is at the end of Phase 3: a complete Next.js frontend now sits on top of the Phase 1/2 backend, covering the full Admin/Teacher/Student feature set.** See [Current implementation status](#current-implementation-status).
+**This repository is at the end of Phase 4 (final QA, testing, and submission preparation): the full-stack Admin/Teacher/Student system from Phases 1-3 now has an automated backend test suite, a completed requirement-traceability checklist, and a security/build review pass.** See [Current implementation status](#current-implementation-status) and [Requirement coverage](#requirement-coverage).
 
 ## Technology stack
 
@@ -34,6 +34,9 @@ A school/college Assignment & Submission Management System, built in phases as a
 │       ├── AssignmentManagement.Application/     # DTOs, service interfaces/implementations, exceptions
 │       ├── AssignmentManagement.Domain/         # Entities, enums - no external dependencies
 │       └── AssignmentManagement.Infrastructure/ # EF Core DbContext, migrations, repositories, JWT/password services
+│   └── tests/
+│       ├── AssignmentManagement.Application.Tests/ # Service-layer unit tests (xUnit + Moq) - business rules, ownership, validation
+│       └── AssignmentManagement.Api.Tests/         # End-to-end role-authorization tests (WebApplicationFactory + EF Core InMemory)
 ├── .env.example                                 # Documents every required backend environment variable
 ├── .gitignore
 └── README.md
@@ -199,6 +202,19 @@ Seeded alongside the users (see [`ApplicationDbContextSeeder`](backend/src/Assig
 - **Assignments:** "Algebra Basics Worksheet" (Published, open, late allowed), "Quadratic Equations Quiz" (**Draft**, so Emma/Liam cannot see it yet), "Newton's Laws Lab Report" (Published, deadline already passed, late not allowed), "Geometry Intro" (Published, Section B)
 - **Submissions:** a mix of unreviewed (`Submitted`) and reviewed (`Reviewed`, with marks and feedback) submissions across the above, so grading endpoints have real data to exercise immediately
 
+## How to run the automated tests
+
+```bash
+dotnet test backend/AssignmentManagement.slnx
+```
+
+This runs both backend test projects (43 tests total, no database or running server required - the API test project spins up its own in-memory instance per run):
+
+- **`AssignmentManagement.Application.Tests`** (32 tests, xUnit + Moq) - unit tests for the service layer, where the business rules actually live: `AuthServiceTests` (login success/failure/inactive-account), `AssignmentServiceTests` (creation eligibility, Draft/Published visibility, ownership enforcement, required-field and range validation), `SubmissionServiceTests` (submission eligibility, deadline/late-submission enforcement, update-before-deadline, cross-student visibility, marks range/maximum validation, review authorization). Repositories and `ICurrentUserService` are mocked, so these run in milliseconds with no I/O.
+- **`AssignmentManagement.Api.Tests`** (11 tests, `Microsoft.AspNetCore.Mvc.Testing` + EF Core InMemory) - end-to-end role-authorization tests that boot the real ASP.NET Core pipeline (real `[Authorize(Roles = ...)]` attributes, real JWT issuance and validation, the real `GlobalExceptionHandler`) against an isolated in-memory database, then make actual HTTP requests to confirm Admin/Teacher/Student access is enforced exactly as documented in the [authorization matrix](#authorization-matrix) below - including that a non-owning teacher gets `404` (not `403`) on another teacher's assignment, matching the "never leak existence" rule.
+
+No frontend test runner is included - see [Known issues](#known-issues--follow-ups-for-a-later-phase).
+
 ## Main UI features
 
 - **Login** (`/login`) - email/password form with client-side validation, backend-error display (invalid credentials, inactive account), and role-based redirect on success.
@@ -337,7 +353,6 @@ Two new tables, added via the `AddAssignmentsAndSubmissions` migration:
 - The "Class/Course" entity from the brief is named `SchoolClass` in code (not `Class`) purely to avoid confusion with the C# `class` keyword in prose and tooling output; it maps 1:1 to the brief's "Class/Course" concept.
 - Demo data seeding is gated behind `SeedDemoData` (`true` in `appsettings.Development.json`, `false` by default) and only runs when the `Users` table is empty, so it never overwrites real data.
 - The database itself (e.g. `CREATE DATABASE assignment_management;`) must be created manually once; EF Core migrations only create tables inside it.
-- No test project was scaffolded yet, per the brief's "Testing will be added in a later phase."
 
 *(New in Phase 2)*
 - **Deadline validation applies only at creation**, not on every update: a new assignment's `Deadline` must be in the future, but an existing assignment can later be edited to any deadline (including one in the past), e.g. so a teacher can close submissions early. Re-validating "must be in the future" on every edit would block legitimate edits made after the deadline has quietly passed.
@@ -348,6 +363,10 @@ Two new tables, added via the `AddAssignmentsAndSubmissions` migration:
 - **Reviewing a submission is Teacher-only** (not Admin), matching the brief's authorization matrix, which lists marking/feedback/status changes only under Teacher.
 - **User deletion was intentionally not implemented** - the brief's Admin user-management list is create/view/update/activate-deactivate/role-change; there is no "delete user" requirement, which conveniently also avoids ever needing to cascade-delete a user's submissions or assignments.
 - A basic `?role=` filter on `GET /api/users` was added (a single equality filter, not general search/sort/pagination) since an Admin realistically needs to see "just the teachers" or "just the students" - not considered part of the excluded "advanced filtering" feature set.
+
+*(New in Phase 4)*
+- **Tests target the `Application` service layer and the HTTP authorization pipeline, not controllers or repositories in isolation.** Business rules live in `Application` services (see [Business rules implemented](#business-rules-implemented)), so that's where the meaningful assertions are; repositories are thin EF Core wrappers with no logic of their own, and controllers are thin pass-throughs with the interesting behavior being the `[Authorize(Roles = ...)]` attribute itself - which the `AssignmentManagement.Api.Tests` project verifies end-to-end instead of re-testing controller methods individually.
+- **No frontend automated test runner was added.** The brief's testing requirement calls out "business rules, authorization, and submission workflows," which are backend concerns enforced server-side regardless of what the UI does; frontend correctness for this phase was instead verified by driving the running app (both dev servers, a real PostgreSQL database, and a headless browser) through login, dashboard, assignment create/publish, submission submit/update, and review flows for all three roles, confirming no console/runtime errors and that every documented behavior (draft/publish, deadline handling, Forbidden page, marks/feedback display) renders correctly - see [Implemented in Phase 4](#current-implementation-status).
 
 ## Logging
 
@@ -381,11 +400,74 @@ Serilog logs key operations (login attempts, user/class/subject/assignment/submi
 
 **Explicitly NOT implemented (per the brief's Phase 3 restriction):**
 - Notifications, email, real-time updates, advanced analytics/filtering, chat, file uploads, unrequested third-party services
-- Automated tests (planned for a later phase, per the project brief) - business logic lives in `Application` services (backend) and a single API-client layer (frontend), specifically so it's straightforward to unit-test later without touching controllers or components
+
+**Implemented in Phase 4 (final QA and submission preparation):**
+- 43 automated backend tests across two projects (see [How to run the automated tests](#how-to-run-the-automated-tests)): 32 Application-layer unit tests (xUnit + Moq) covering authentication, assignment business rules, and submission workflows; 11 end-to-end authorization tests (`WebApplicationFactory` + EF Core InMemory) covering the Admin/Teacher/Student RBAC matrix and cross-teacher ownership enforcement over real HTTP requests
+- Full-repository audit against the project brief (this README's [Requirement coverage](#requirement-coverage) section) plus a security review (hashed passwords, no committed secrets, server-side authorization confirmed on every restricted route)
+- Verified from a clean clone: fresh PostgreSQL database → EF Core migrations → demo data seed → backend + frontend start → login with all three demo roles, exercised live (not just read from code) via `dotnet test`, `dotnet build`, `npm run build`/`lint`/`tsc --noEmit`, and a headless-browser pass through every major UI flow
+- This README rewritten as the single source of truth for setup, environment configuration, demo credentials, business rules, assumptions, and requirement traceability
 
 ## Known issues / follow-ups for a later phase
 
-- No automated tests exist yet (backend or frontend).
+- No frontend automated test runner (component/e2e) - see the Phase 4 assumption above for why this phase covered frontend correctness via manual + scripted browser testing instead.
 - No refresh-token flow - only a single access token with a fixed expiration; the frontend surfaces a 401 as "session expired" and clears local state, but doesn't silently renew.
 - No endpoint to delete a `TeacherAssignment`/`StudentClassEnrollment` in bulk (only one at a time by id) - acceptable at current scale, not revisited since the brief didn't ask for bulk operations.
 - **Windows-only note:** if this repository's path contains an `&` (as the default clone location does), `npm run <script>` fails via Windows' default `cmd.exe` script shell, which mis-parses the `&`. `frontend/.npmrc` already works around this by setting `script-shell` to `powershell.exe`; no action needed unless you delete or override that file. Not an issue on macOS/Linux or paths without special shell characters.
+
+## Requirement coverage
+
+Checked only where genuinely implemented and verified working (build passing, tests passing, or exercised live in a browser/Swagger during Phase 4 QA - see [Current implementation status](#current-implementation-status)).
+
+**Admin**
+- [x] Manage users (create / view / update / activate-deactivate / role change) - see [`UsersController`](backend/src/AssignmentManagement.Api/Controllers/UsersController.cs), `/admin/users`
+- [x] Manage classes/courses (CRUD) - `/admin/classes`
+- [x] Manage subjects (CRUD) - `/admin/subjects`
+- [x] Assign teachers (to a class + subject) - `/admin/teacher-assignments`
+- [x] Manage student enrollments (to a class) - `/admin/student-enrollments`
+- [x] View all assignments system-wide - `/admin/assignments`
+- [x] View all submissions system-wide - `/admin/submissions`, plus a per-assignment breakdown
+
+**Teacher**
+- [x] Create assignment (only for a class+subject they're assigned to teach; starts as Draft)
+- [x] Update assignment (title/description/deadline/marks/late-policy; own only)
+- [x] Delete assignment (own only; blocked once a student has submitted)
+- [x] Assign class/course (set at creation)
+- [x] Assign subject (set at creation)
+- [x] Set deadline
+- [x] Set maximum marks
+- [x] Draft/publish workflow (one-way Draft → Published action)
+- [x] View submissions (for own assignments only)
+- [x] Marks (record and update, capped at the assignment's maximum, cannot be negative)
+- [x] Feedback (free-text, shown to the student)
+- [x] Submission status (`Submitted` / `Late` / `Reviewed`, auto-set to `Reviewed` on grading)
+
+**Student**
+- [x] View assignments (Published only, only for classes they're enrolled in)
+- [x] View details (description, teacher, class, subject, max marks)
+- [x] View deadline
+- [x] Submit (enforces eligibility + Published status + deadline/late-submission rule server-side)
+- [x] Update submission before deadline if allowed (immutable once the deadline passes, whether on-time or late)
+- [x] View status
+- [x] View marks
+- [x] View feedback
+
+**Technical**
+- [x] Next.js (App Router, v16)
+- [x] React (v19)
+- [x] TypeScript (strict; `tsc --noEmit` passes with zero errors)
+- [x] ASP.NET Core Web API (.NET 10)
+- [x] C#
+- [x] PostgreSQL (via EF Core / Npgsql)
+- [x] JWT authentication
+- [x] Role-based authorization (`[Authorize(Roles = ...)]` server-side, verified end-to-end by `AssignmentManagement.Api.Tests`)
+- [x] Validation (DataAnnotations on request DTOs + business-rule validation in the service layer)
+- [x] Error handling (`GlobalExceptionHandler` → consistent `ProblemDetails` responses; frontend surfaces API errors with retry, never a blank screen)
+- [x] Logging (Serilog, structured, console sink; sensitive values never logged)
+- [x] Swagger/OpenAPI (with JWT bearer "Authorize" support)
+- [x] Unit tests (43 tests - see [How to run the automated tests](#how-to-run-the-automated-tests))
+
+**Not implemented, and why**
+- [ ] Frontend automated tests - no component/e2e test runner was added; see [Known issues](#known-issues--follow-ups-for-a-later-phase)
+- [ ] Bulk delete for teacher-assignments/enrollments - only single-record delete exists; not requested by the brief
+- [ ] Refresh tokens - a single fixed-expiration access token is used; see [Known issues](#known-issues--follow-ups-for-a-later-phase)
+- [ ] Notifications/email/real-time updates/file uploads - explicitly out of scope per the brief (see [Current implementation status](#current-implementation-status))

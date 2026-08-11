@@ -5,4 +5,8 @@
     <Project Path="src/AssignmentManagement.Domain/AssignmentManagement.Domain.csproj" />
     <Project Path="src/AssignmentManagement.Infrastructure/AssignmentManagement.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AssignmentManagement.Api.Tests/AssignmentManagement.Api.Tests.csproj" />
+    <Project Path="tests/AssignmentManagement.Application.Tests/AssignmentManagement.Application.Tests.csproj" />
+  </Folder>
 </Solution>
