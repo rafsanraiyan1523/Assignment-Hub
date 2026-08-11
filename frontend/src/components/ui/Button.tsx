@@ -14,11 +14,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "bg-blue-600 text-white hover:bg-blue-700 focus-visible:outline-blue-600 disabled:bg-blue-300",
+  primary:
+    "bg-indigo-600 text-white shadow-sm shadow-indigo-600/20 hover:bg-indigo-700 active:bg-indigo-800 focus-visible:outline-indigo-600 disabled:bg-indigo-300 disabled:shadow-none",
   secondary:
-    "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus-visible:outline-blue-600 disabled:text-slate-400",
-  danger: "bg-red-600 text-white hover:bg-red-700 focus-visible:outline-red-600 disabled:bg-red-300",
-  ghost: "text-slate-600 hover:bg-slate-100 focus-visible:outline-blue-600 disabled:text-slate-300",
+    "bg-white text-zinc-700 border border-zinc-300 shadow-sm hover:bg-zinc-50 hover:border-zinc-400 active:bg-zinc-100 focus-visible:outline-indigo-600 disabled:text-zinc-400 disabled:bg-zinc-50",
+  danger:
+    "bg-rose-600 text-white shadow-sm shadow-rose-600/20 hover:bg-rose-700 active:bg-rose-800 focus-visible:outline-rose-600 disabled:bg-rose-300 disabled:shadow-none",
+  ghost:
+    "text-zinc-600 hover:bg-zinc-100 active:bg-zinc-200 focus-visible:outline-indigo-600 disabled:text-zinc-300",
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
@@ -33,9 +36,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors",
+          "inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-all duration-150",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
-          "disabled:cursor-not-allowed",
+          "disabled:cursor-not-allowed disabled:active:scale-100",
+          "active:scale-[0.98]",
           VARIANT_CLASSES[variant],
           SIZE_CLASSES[size],
           className

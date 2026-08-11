@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/lib/auth-context";
+import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,8 +26,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           checkers, ColorZilla, etc.) inject attributes like cz-shortcut-listen or
           __processed_...__ onto <body> before React hydrates - real mismatches inside the app's
           own content are still reported normally. */}
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900" suppressHydrationWarning>
-        <AuthProvider>{children}</AuthProvider>
+      <body className="bg-canvas min-h-full flex flex-col text-zinc-900" suppressHydrationWarning>
+        <ToastProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ToastProvider>
       </body>
     </html>
   );

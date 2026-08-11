@@ -7,6 +7,7 @@ export default function AdminClassesPage() {
   return (
     <NameDescriptionResourcePage
       resourceLabel="Class"
+      resourcePluralLabel="Classes"
       pageDescription="Manage the classes/courses students and teachers are assigned to."
       api={classesApi}
     />

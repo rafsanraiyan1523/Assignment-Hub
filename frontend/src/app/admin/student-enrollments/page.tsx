@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { UserPlus, GraduationCap } from "lucide-react";
 import { studentEnrollmentsApi } from "@/lib/api/studentEnrollments";
 import { usersApi } from "@/lib/api/users";
 import { classesApi } from "@/lib/api/classes";
 import { useApiData } from "@/lib/useApiData";
-import { Card, CardHeader, CardBody } from "@/components/ui/Card";
-import { TableContainer, Th, Td } from "@/components/ui/Table";
+import { useToast } from "@/components/ui/Toast";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Card, CardBody } from "@/components/ui/Card";
+import { TableContainer, Th, Td, Tr } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/States";
+import { ErrorState, EmptyState } from "@/components/ui/States";
+import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatDate } from "@/lib/format";
 import { StudentEnrollmentFormModal } from "./StudentEnrollmentFormModal";
@@ -22,26 +26,28 @@ export default function AdminStudentEnrollmentsPage() {
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<StudentEnrollmentDto | null>(null);
+  const toast = useToast();
 
   return (
     <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Student Enrollments"
+        description="Enroll students into their class/course."
+        actions={
+          data && (
+            <Button onClick={() => setIsCreateOpen(true)} disabled={data.students.length === 0}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              Enroll student
+            </Button>
+          )
+        }
+      />
       <Card>
-        <CardHeader
-          title="Student Enrollments"
-          description="Enroll students into their class/course."
-          actions={
-            data && (
-              <Button onClick={() => setIsCreateOpen(true)} disabled={data.students.length === 0}>
-                Enroll student
-              </Button>
-            )
-          }
-        />
         <CardBody>
-          {isLoading && <LoadingState label="Loading student enrollments…" />}
+          {isLoading && <TableSkeleton columns={3} />}
           {error && <ErrorState message={error} onRetry={refetch} />}
           {!isLoading && !error && data && data.enrollments.length === 0 && (
-            <EmptyState title="No student enrollments found." description="Enroll a student into a class to get started." />
+            <EmptyState icon={GraduationCap} title="No student enrollments found." description="Enroll a student into a class to get started." />
           )}
           {!isLoading && !error && data && data.enrollments.length > 0 && (
             <TableContainer>
@@ -53,12 +59,12 @@ export default function AdminStudentEnrollmentsPage() {
                   <Th className="text-right">Actions</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {data.enrollments.map((enrollment) => (
-                  <tr key={enrollment.id}>
-                    <Td className="font-medium text-slate-900">{enrollment.studentName}</Td>
+                  <Tr key={enrollment.id}>
+                    <Td className="font-medium text-zinc-900">{enrollment.studentName}</Td>
                     <Td>{enrollment.schoolClassName}</Td>
-                    <Td className="text-slate-500">{formatDate(enrollment.createdAt)}</Td>
+                    <Td className="text-zinc-500">{formatDate(enrollment.createdAt)}</Td>
                     <Td>
                       <div className="flex justify-end">
                         <Button variant="danger" size="sm" onClick={() => setDeleteTarget(enrollment)}>
@@ -66,7 +72,7 @@ export default function AdminStudentEnrollmentsPage() {
                         </Button>
                       </div>
                     </Td>
-                  </tr>
+                  </Tr>
                 ))}
               </tbody>
             </TableContainer>
@@ -82,6 +88,7 @@ export default function AdminStudentEnrollmentsPage() {
           onSaved={() => {
             setIsCreateOpen(false);
             refetch();
+            toast.success("Student enrolled.");
           }}
         />
       )}
@@ -97,6 +104,7 @@ export default function AdminStudentEnrollmentsPage() {
             await studentEnrollmentsApi.remove(deleteTarget.id);
             setDeleteTarget(null);
             refetch();
+            toast.success("Enrollment removed.");
           }}
         />
       )}

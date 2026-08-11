@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export function TableContainer({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] divide-y divide-slate-200 text-sm">{children}</table>
+      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">{children}</table>
     </div>
   );
 }
@@ -14,7 +14,10 @@ export function Th({ children, className }: { children: ReactNode; className?: s
   return (
     <th
       scope="col"
-      className={cn("px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500", className)}
+      className={cn(
+        "border-b border-zinc-100 px-4 py-3 text-left text-xs font-semibold tracking-wide text-zinc-500 uppercase",
+        className
+      )}
     >
       {children}
     </th>
@@ -22,5 +25,10 @@ export function Th({ children, className }: { children: ReactNode; className?: s
 }
 
 export function Td({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cn("px-4 py-3 align-middle text-slate-700", className)}>{children}</td>;
+  return <td className={cn("border-b border-zinc-100 px-4 py-3.5 align-middle text-zinc-700", className)}>{children}</td>;
+}
+
+/** A hoverable, optionally clickable table row - use for every <tr> in a data table body. */
+export function Tr({ children, className }: { children: ReactNode; className?: string }) {
+  return <tr className={cn("transition-colors hover:bg-zinc-50/80", className)}>{children}</tr>;
 }

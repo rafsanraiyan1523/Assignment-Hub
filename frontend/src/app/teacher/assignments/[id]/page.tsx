@@ -3,11 +3,15 @@
 import { use, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CalendarClock, Award, RotateCcw, FileCheck2, Pencil, Trash2, Send } from "lucide-react";
 import { assignmentsApi } from "@/lib/api/assignments";
 import { useApiData } from "@/lib/useApiData";
+import { useToast } from "@/components/ui/Toast";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { AssignmentStatusBadge } from "@/components/ui/Badge";
-import { LoadingState, ErrorState } from "@/components/ui/States";
+import { DetailSkeleton } from "@/components/ui/Skeleton";
+import { ErrorState } from "@/components/ui/States";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -18,15 +22,15 @@ import { formatDateTime } from "@/lib/format";
 export default function TeacherAssignmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const toast = useToast();
   const { data: assignment, isLoading, error, refetch } = useApiData(() => assignmentsApi.getById(id), [id]);
 
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  if (isLoading) return <LoadingState label="Loading assignment…" />;
+  if (isLoading) return <DetailSkeleton />;
   if (error) return <ErrorState message={error} onRetry={refetch} />;
   if (!assignment) return null;
 
@@ -35,7 +39,7 @@ export default function TeacherAssignmentDetailPage({ params }: { params: Promis
     setPublishError(null);
     try {
       await assignmentsApi.publish(assignment.id);
-      setSuccessMessage("Assignment published - it is now visible to eligible students.");
+      toast.success("Assignment published — it is now visible to eligible students.");
       refetch();
     } catch (err) {
       setPublishError(err instanceof ApiError ? err.message : "Failed to publish assignment.");
@@ -46,34 +50,41 @@ export default function TeacherAssignmentDetailPage({ params }: { params: Promis
 
   return (
     <div className="flex flex-col gap-4">
-      {successMessage && <Alert tone="success">{successMessage}</Alert>}
+      <PageHeader
+        title={assignment.title}
+        description={`${assignment.schoolClassName} · ${assignment.subjectName}`}
+        actions={
+          <>
+            <Link href={`/teacher/assignments/${id}/submissions`}>
+              <Button variant="secondary">
+                <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                View submissions
+              </Button>
+            </Link>
+            {!isEditing && (
+              <Button variant="secondary" onClick={() => setIsEditing(true)}>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Edit
+              </Button>
+            )}
+            {assignment.status === "Draft" && (
+              <Button onClick={handlePublish} isLoading={isPublishing}>
+                {!isPublishing && <Send className="h-4 w-4" aria-hidden="true" />}
+                Publish
+              </Button>
+            )}
+            <Button variant="danger" onClick={() => setIsDeleteOpen(true)}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Delete
+            </Button>
+          </>
+        }
+      />
+
       {publishError && <Alert tone="error">{publishError}</Alert>}
 
       <Card>
-        <CardHeader
-          title={assignment.title}
-          description={`${assignment.schoolClassName} · ${assignment.subjectName}`}
-          actions={
-            <>
-              <Link href={`/teacher/assignments/${id}/submissions`}>
-                <Button variant="secondary">View submissions</Button>
-              </Link>
-              {!isEditing && (
-                <Button variant="secondary" onClick={() => setIsEditing(true)}>
-                  Edit
-                </Button>
-              )}
-              {assignment.status === "Draft" && (
-                <Button onClick={handlePublish} isLoading={isPublishing}>
-                  Publish
-                </Button>
-              )}
-              <Button variant="danger" onClick={() => setIsDeleteOpen(true)}>
-                Delete
-              </Button>
-            </>
-          }
-        />
+        <CardHeader title={isEditing ? "Edit assignment" : "Assignment details"} actions={<AssignmentStatusBadge status={assignment.status} />} />
         <CardBody>
           {isEditing ? (
             <AssignmentForm
@@ -90,23 +101,21 @@ export default function TeacherAssignmentDetailPage({ params }: { params: Promis
                   allowLateSubmissions: values.allowLateSubmissions,
                 });
                 setIsEditing(false);
-                setSuccessMessage("Assignment updated.");
+                toast.success("Assignment updated.");
                 refetch();
               }}
             />
           ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap gap-2">
-                <AssignmentStatusBadge status={assignment.status} />
-              </div>
+            <div className="flex flex-col gap-5">
+              <p className="text-sm leading-6 whitespace-pre-wrap text-zinc-700">{assignment.description}</p>
 
-              <p className="whitespace-pre-wrap text-sm text-slate-700">{assignment.description}</p>
-
-              <dl className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-3">
-                <InfoItem label="Deadline" value={formatDateTime(assignment.deadline)} />
-                <InfoItem label="Maximum marks" value={String(assignment.maximumMarks)} />
-                <InfoItem label="Late submissions" value={assignment.allowLateSubmissions ? "Allowed" : "Not allowed"} />
-                {assignment.publishedAt && <InfoItem label="Published" value={formatDateTime(assignment.publishedAt)} />}
+              <dl className="grid grid-cols-1 gap-5 border-t border-zinc-100 pt-5 sm:grid-cols-2 lg:grid-cols-3">
+                <InfoItem icon={CalendarClock} label="Deadline" value={formatDateTime(assignment.deadline)} />
+                <InfoItem icon={Award} label="Maximum marks" value={String(assignment.maximumMarks)} />
+                <InfoItem icon={RotateCcw} label="Late submissions" value={assignment.allowLateSubmissions ? "Allowed" : "Not allowed"} />
+                {assignment.publishedAt && (
+                  <InfoItem icon={Send} label="Published" value={formatDateTime(assignment.publishedAt)} />
+                )}
               </dl>
             </div>
           )}
@@ -122,6 +131,7 @@ export default function TeacherAssignmentDetailPage({ params }: { params: Promis
           onCancel={() => setIsDeleteOpen(false)}
           onConfirm={async () => {
             await assignmentsApi.remove(assignment.id);
+            toast.success("Assignment deleted.");
             router.push("/teacher/assignments");
           }}
         />
@@ -130,11 +140,16 @@ export default function TeacherAssignmentDetailPage({ params }: { params: Promis
   );
 }
 
-function InfoItem({ label, value }: { label: string; value: string }) {
+function InfoItem({ icon: Icon, label, value }: { icon: typeof CalendarClock; label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
-      <dd className="mt-0.5 text-sm text-slate-900">{value}</dd>
+    <div className="flex items-start gap-2.5">
+      <span className="mt-0.5 rounded-lg bg-zinc-100 p-1.5 text-zinc-500" aria-hidden="true">
+        <Icon className="h-3.5 w-3.5" strokeWidth={2} />
+      </span>
+      <div>
+        <dt className="text-xs font-medium tracking-wide text-zinc-500 uppercase">{label}</dt>
+        <dd className="mt-0.5 text-sm font-medium text-zinc-900">{value}</dd>
+      </div>
     </div>
   );
 }

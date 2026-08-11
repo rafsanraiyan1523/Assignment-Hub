@@ -70,36 +70,43 @@ export function ReviewSubmissionModal({
   };
 
   return (
-    <Modal title={`Review Submission — ${submission.studentName}`} onClose={onClose} widthClassName="max-w-xl">
+    <Modal title={`Review submission — ${submission.studentName}`} onClose={onClose} widthClassName="max-w-xl">
       <div className="flex flex-col gap-4">
-        <div className="rounded-md bg-slate-50 p-3 text-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-sm">
+          <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">
             Submitted {formatDateTime(submission.submittedAt)}
           </p>
-          <p className="mt-2 whitespace-pre-wrap text-slate-700">{submission.content}</p>
+          <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-zinc-700">{submission.content}</p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
           {formError && <Alert tone="error">{formError}</Alert>}
 
-          <Input
-            label="Marks"
-            type="number"
-            min={0}
-            max={maximumMarks}
-            value={marks}
-            onChange={(e) => setMarks(e.target.value)}
-            error={marksError}
-            hint={`Out of ${maximumMarks}.`}
-          />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="Marks"
+              type="number"
+              min={0}
+              max={maximumMarks}
+              value={marks}
+              onChange={(e) => setMarks(e.target.value)}
+              error={marksError}
+              hint={`Out of ${maximumMarks}.`}
+            />
+            <Select
+              label="Status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as SubmissionStatus)}
+              options={STATUS_OPTIONS}
+            />
+          </div>
 
-          <Textarea label="Feedback" value={feedback} onChange={(e) => setFeedback(e.target.value)} rows={4} />
-
-          <Select
-            label="Status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as SubmissionStatus)}
-            options={STATUS_OPTIONS}
+          <Textarea
+            label="Feedback"
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+            rows={4}
+            placeholder="Share what the student did well and what to improve…"
           />
 
           <div className="mt-2 flex justify-end gap-2">

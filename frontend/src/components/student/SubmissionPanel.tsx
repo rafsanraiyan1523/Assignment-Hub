@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Award, Clock, MessageSquareText, Send } from "lucide-react";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
@@ -25,6 +26,7 @@ export function SubmissionPanel({
   const canCreate = !hasSubmission && (!pastDeadline || assignment.allowLateSubmissions);
   const canUpdate = hasSubmission && !pastDeadline;
   const isReadOnly = hasSubmission && !canUpdate;
+  const isReviewed = submission?.status === "Reviewed";
 
   const [content, setContent] = useState(submission?.content ?? "");
   const [contentError, setContentError] = useState<string | undefined>();
@@ -61,32 +63,34 @@ export function SubmissionPanel({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {hasSubmission && (
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Status</dt>
-            <dd className="mt-1">
-              <SubmissionStatusBadge status={submission.status} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Submitted</dt>
-            <dd className="mt-0.5 text-sm text-slate-900">{formatDateTime(submission.submittedAt)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Marks</dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
-              {submission.marks === null ? "Not yet graded" : `${submission.marks} / ${assignment.maximumMarks}`}
-            </dd>
-          </div>
-        </dl>
+        <div className="grid grid-cols-1 gap-4 rounded-xl bg-zinc-50 p-4 sm:grid-cols-3">
+          <StatusItem label="Status">
+            <SubmissionStatusBadge status={submission.status} />
+          </StatusItem>
+          <StatusItem label="Submitted" icon={Clock}>
+            {formatDateTime(submission.submittedAt)}
+          </StatusItem>
+          <StatusItem label="Marks" icon={Award}>
+            {submission.marks === null ? (
+              <span className="text-zinc-400">Not yet graded</span>
+            ) : (
+              <span className="font-semibold text-emerald-700">
+                {submission.marks} / {assignment.maximumMarks}
+              </span>
+            )}
+          </StatusItem>
+        </div>
       )}
 
       {hasSubmission && submission.feedback && (
-        <div className="rounded-md border border-purple-200 bg-purple-50 p-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-purple-700">Teacher feedback</p>
-          <p className="mt-1 whitespace-pre-wrap text-sm text-purple-900">{submission.feedback}</p>
+        <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-4">
+          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-violet-700 uppercase">
+            <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+            Teacher feedback
+          </p>
+          <p className="mt-1.5 whitespace-pre-wrap text-sm text-violet-950">{submission.feedback}</p>
         </div>
       )}
 
@@ -99,7 +103,7 @@ export function SubmissionPanel({
         </Alert>
       )}
 
-      {isReadOnly && (
+      {isReadOnly && !isReviewed && (
         <Alert tone="info">The deadline has passed, so your submission can no longer be updated.</Alert>
       )}
 
@@ -112,10 +116,12 @@ export function SubmissionPanel({
             onChange={(e) => setContent(e.target.value)}
             error={contentError}
             rows={8}
+            placeholder="Write or paste your answer here…"
             required
           />
           <div>
             <Button type="submit" isLoading={isSubmitting}>
+              {!isSubmitting && <Send className="h-4 w-4" aria-hidden="true" />}
               {hasSubmission ? "Update submission" : "Submit answer"}
             </Button>
           </div>
@@ -124,12 +130,32 @@ export function SubmissionPanel({
 
       {isReadOnly && (
         <div>
-          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Your answer</p>
-          <p className="whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          <p className="mb-1.5 text-xs font-medium tracking-wide text-zinc-500 uppercase">Your answer</p>
+          <p className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 text-sm whitespace-pre-wrap text-zinc-700">
             {submission!.content}
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+function StatusItem({
+  label,
+  icon: Icon,
+  children,
+}: {
+  label: string;
+  icon?: typeof Clock;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <dt className="flex items-center gap-1.5 text-xs font-medium tracking-wide text-zinc-500 uppercase">
+        {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
+        {label}
+      </dt>
+      <dd className="mt-1 text-sm text-zinc-900">{children}</dd>
     </div>
   );
 }

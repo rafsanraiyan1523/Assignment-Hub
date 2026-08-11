@@ -13,14 +13,14 @@ interface FieldProps {
 export function Field({ label, htmlFor, error, required, hint, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-zinc-700">
         {label}
-        {required && <span className="text-red-600"> *</span>}
+        {required && <span className="text-rose-600"> *</span>}
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
+      {hint && !error && <p className="text-xs text-zinc-500">{hint}</p>}
       {error && (
-        <p className="text-xs text-red-600" role="alert">
+        <p className="text-xs text-rose-600" role="alert">
           {error}
         </p>
       )}

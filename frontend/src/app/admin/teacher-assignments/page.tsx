@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { UserCog, Link2 } from "lucide-react";
 import { teacherAssignmentsApi } from "@/lib/api/teacherAssignments";
 import { usersApi } from "@/lib/api/users";
 import { classesApi } from "@/lib/api/classes";
 import { subjectsApi } from "@/lib/api/subjects";
 import { useApiData } from "@/lib/useApiData";
-import { Card, CardHeader, CardBody } from "@/components/ui/Card";
-import { TableContainer, Th, Td } from "@/components/ui/Table";
+import { useToast } from "@/components/ui/Toast";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Card, CardBody } from "@/components/ui/Card";
+import { TableContainer, Th, Td, Tr } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/States";
+import { ErrorState, EmptyState } from "@/components/ui/States";
+import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatDate } from "@/lib/format";
 import { TeacherAssignmentFormModal } from "./TeacherAssignmentFormModal";
@@ -23,26 +27,28 @@ export default function AdminTeacherAssignmentsPage() {
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TeacherAssignmentDto | null>(null);
+  const toast = useToast();
 
   return (
     <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Teacher Assignments"
+        description="Assign teachers to teach a subject within a class."
+        actions={
+          data && (
+            <Button onClick={() => setIsCreateOpen(true)} disabled={data.teachers.length === 0}>
+              <Link2 className="h-4 w-4" aria-hidden="true" />
+              Assign teacher
+            </Button>
+          )
+        }
+      />
       <Card>
-        <CardHeader
-          title="Teacher Assignments"
-          description="Assign teachers to teach a subject within a class."
-          actions={
-            data && (
-              <Button onClick={() => setIsCreateOpen(true)} disabled={data.teachers.length === 0}>
-                Assign teacher
-              </Button>
-            )
-          }
-        />
         <CardBody>
-          {isLoading && <LoadingState label="Loading teacher assignments…" />}
+          {isLoading && <TableSkeleton columns={4} />}
           {error && <ErrorState message={error} onRetry={refetch} />}
           {!isLoading && !error && data && data.assignments.length === 0 && (
-            <EmptyState title="No teacher assignments found." description="Assign a teacher to a class and subject to get started." />
+            <EmptyState icon={UserCog} title="No teacher assignments found." description="Assign a teacher to a class and subject to get started." />
           )}
           {!isLoading && !error && data && data.assignments.length > 0 && (
             <TableContainer>
@@ -55,13 +61,13 @@ export default function AdminTeacherAssignmentsPage() {
                   <Th className="text-right">Actions</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {data.assignments.map((assignment) => (
-                  <tr key={assignment.id}>
-                    <Td className="font-medium text-slate-900">{assignment.teacherName}</Td>
+                  <Tr key={assignment.id}>
+                    <Td className="font-medium text-zinc-900">{assignment.teacherName}</Td>
                     <Td>{assignment.schoolClassName}</Td>
                     <Td>{assignment.subjectName}</Td>
-                    <Td className="text-slate-500">{formatDate(assignment.createdAt)}</Td>
+                    <Td className="text-zinc-500">{formatDate(assignment.createdAt)}</Td>
                     <Td>
                       <div className="flex justify-end">
                         <Button variant="danger" size="sm" onClick={() => setDeleteTarget(assignment)}>
@@ -69,7 +75,7 @@ export default function AdminTeacherAssignmentsPage() {
                         </Button>
                       </div>
                     </Td>
-                  </tr>
+                  </Tr>
                 ))}
               </tbody>
             </TableContainer>
@@ -86,6 +92,7 @@ export default function AdminTeacherAssignmentsPage() {
           onSaved={() => {
             setIsCreateOpen(false);
             refetch();
+            toast.success("Teacher assignment created.");
           }}
         />
       )}
@@ -101,6 +108,7 @@ export default function AdminTeacherAssignmentsPage() {
             await teacherAssignmentsApi.remove(deleteTarget.id);
             setDeleteTarget(null);
             refetch();
+            toast.success("Teacher assignment removed.");
           }}
         />
       )}

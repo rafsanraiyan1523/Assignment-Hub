@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { UserRoundPlus, Users } from "lucide-react";
 import { usersApi } from "@/lib/api/users";
 import { useApiData } from "@/lib/useApiData";
-import { Card, CardHeader, CardBody } from "@/components/ui/Card";
-import { TableContainer, Th, Td } from "@/components/ui/Table";
+import { useToast } from "@/components/ui/Toast";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Card, CardBody } from "@/components/ui/Card";
+import { TableContainer, Th, Td, Tr } from "@/components/ui/Table";
 import { Button } from "@/components/ui/Button";
 import { RoleBadge, UserStatusBadge } from "@/components/ui/Badge";
-import { LoadingState, ErrorState, EmptyState } from "@/components/ui/States";
+import { ErrorState, EmptyState } from "@/components/ui/States";
+import { TableSkeleton } from "@/components/ui/Skeleton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { UserFormModal } from "./UserFormModal";
 import type { UserDto } from "@/lib/api/types";
@@ -16,20 +20,26 @@ export default function AdminUsersPage() {
   const { data: users, isLoading, error, refetch } = useApiData(() => usersApi.getAll());
   const [modalUser, setModalUser] = useState<UserDto | null | "new">(null);
   const [statusTarget, setStatusTarget] = useState<UserDto | null>(null);
+  const toast = useToast();
 
   return (
     <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Users"
+        description="Create and manage Admin, Teacher, and Student accounts."
+        actions={
+          <Button onClick={() => setModalUser("new")}>
+            <UserRoundPlus className="h-4 w-4" aria-hidden="true" />
+            Create user
+          </Button>
+        }
+      />
       <Card>
-        <CardHeader
-          title="Users"
-          description="Create and manage Admin, Teacher, and Student accounts."
-          actions={<Button onClick={() => setModalUser("new")}>Create user</Button>}
-        />
         <CardBody>
-          {isLoading && <LoadingState label="Loading users…" />}
+          {isLoading && <TableSkeleton columns={5} />}
           {error && <ErrorState message={error} onRetry={refetch} />}
           {!isLoading && !error && users && users.length === 0 && (
-            <EmptyState title="No users found." description="Create the first user to get started." />
+            <EmptyState icon={Users} title="No users found." description="Create the first user to get started." />
           )}
           {!isLoading && !error && users && users.length > 0 && (
             <TableContainer>
@@ -42,10 +52,10 @@ export default function AdminUsersPage() {
                   <Th className="text-right">Actions</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {users.map((user) => (
-                  <tr key={user.id}>
-                    <Td className="font-medium text-slate-900">{user.name}</Td>
+                  <Tr key={user.id}>
+                    <Td className="font-medium text-zinc-900">{user.name}</Td>
                     <Td>{user.email}</Td>
                     <Td>
                       <RoleBadge role={user.role} />
@@ -67,7 +77,7 @@ export default function AdminUsersPage() {
                         </Button>
                       </div>
                     </Td>
-                  </tr>
+                  </Tr>
                 ))}
               </tbody>
             </TableContainer>
@@ -80,8 +90,10 @@ export default function AdminUsersPage() {
           user={modalUser === "new" ? null : modalUser}
           onClose={() => setModalUser(null)}
           onSaved={() => {
+            const wasCreate = modalUser === "new";
             setModalUser(null);
             refetch();
+            toast.success(wasCreate ? "User created." : "User updated.");
           }}
         />
       )}
@@ -99,8 +111,11 @@ export default function AdminUsersPage() {
           onCancel={() => setStatusTarget(null)}
           onConfirm={async () => {
             await usersApi.updateStatus(statusTarget.id, { isActive: !statusTarget.isActive });
+            const name = statusTarget.name;
+            const wasActive = statusTarget.isActive;
             setStatusTarget(null);
             refetch();
+            toast.success(`${name} ${wasActive ? "deactivated" : "activated"}.`);
           }}
         />
       )}

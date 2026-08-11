@@ -33,7 +33,7 @@ export function ConfirmDialog({ title, message, confirmLabel = "Confirm", danger
   return (
     <Modal title={title} onClose={onCancel} widthClassName="max-w-md">
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-slate-600">{message}</p>
+        <p className="text-sm text-zinc-600">{message}</p>
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>

@@ -153,16 +153,16 @@ export function AssignmentForm({
         </div>
       ) : (
         assignment && (
-          <div className="grid grid-cols-1 gap-4 rounded-md bg-slate-50 p-3 text-sm sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 rounded-xl bg-zinc-50 p-3.5 text-sm sm:grid-cols-2">
             <div>
-              <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">Class / Course</span>
-              <span className="text-slate-700">{assignment.schoolClassName}</span>
+              <span className="block text-xs font-medium tracking-wide text-zinc-500 uppercase">Class / Course</span>
+              <span className="text-zinc-700">{assignment.schoolClassName}</span>
             </div>
             <div>
-              <span className="block text-xs font-medium uppercase tracking-wide text-slate-500">Subject</span>
-              <span className="text-slate-700">{assignment.subjectName}</span>
+              <span className="block text-xs font-medium tracking-wide text-zinc-500 uppercase">Subject</span>
+              <span className="text-zinc-700">{assignment.subjectName}</span>
             </div>
-            <p className="col-span-full text-xs text-slate-500">
+            <p className="col-span-full text-xs text-zinc-500">
               Class and subject cannot be changed after an assignment is created.
             </p>
           </div>
