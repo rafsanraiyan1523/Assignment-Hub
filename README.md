@@ -1,6 +1,6 @@
 # Assignment & Submission Management System
 
-A school/college Assignment & Submission Management System, built in phases as an Assistant Software Engineer recruitment project.
+A school/college Assignment & Submission Management System
 
 **This repository is at the end of Phase 4 (final QA, testing, and submission preparation): the full-stack Admin/Teacher/Student system from Phases 1-3 now has an automated backend test suite, a completed requirement-traceability checklist, and a security/build review pass.** See [Current implementation status](#current-implementation-status) and [Requirement coverage](#requirement-coverage).
 
